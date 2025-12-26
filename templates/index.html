@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Customer Risk Assessment</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #f4f6fb;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+}
+.card {
+    width: 540px;
+    background: white;
+    padding: 30px;
+    border-radius: 14px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.12);
+}
+h2 { margin-top: 0; }
+.subtitle {
+    font-size: 14px;
+    color: #6b7280;
+    margin-bottom: 20px;
+}
+label {
+    font-size: 13px;
+    margin-top: 14px;
+    display: block;
+}
+select, input {
+    width: 100%;
+    padding: 9px;
+    margin-top: 6px;
+    border-radius: 8px;
+    border: 1px solid #d1d5db;
+}
+button {
+    margin-top: 22px;
+    width: 100%;
+    padding: 12px;
+    background: #4338ca;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    cursor: pointer;
+}
+.result {
+    margin-top: 24px;
+    padding: 18px;
+    border-radius: 10px;
+    background: #eef2ff;
+    display: none;
+}
+.badge {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+}
+.low { background: #dcfce7; color: #166534; }
+.medium { background: #fef9c3; color: #854d0e; }
+.high { background: #fee2e2; color: #991b1b; }
+.explain {
+    font-size: 13px;
+    color: #374151;
+    margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+    <h2>Customer Risk Assessment</h2>
+    <div class="subtitle">
+        Simple risk estimation based on customer profile and behaviour
+    </div>
+
+    <label>Customer Type</label>
+    <select id="Customer_Type">
+        <option value="">Select</option>
+        <option value="6">Trust</option>
+        <option value="4">Non-Profit</option>
+        <option value="2">Government Entity</option>
+        <option value="1">Foundation</option>
+        <option value="3">Individual</option>
+        <option value="5">Partnership</option>
+        <option value="0">Corporation</option>
+    </select>
+
+    <label>Politically Exposed Person (PEP)</label>
+    <select id="Is_PEP">
+        <option value="">Select</option>
+        <option value="1">Yes</option>
+        <option value="0">No</option>
+    </select>
+
+    <label>Listed on Sanctions</label>
+    <select id="On_Sanctions_List">
+        <option value="">Select</option>
+        <option value="1">Yes</option>
+        <option value="0">No</option>
+    </select>
+
+    <label>Relationship Risk (0–100)</label>
+    <input id="Relationship_Risk_Score" placeholder="e.g. 60">
+
+    <label>Transaction Volume Risk (0–100)</label>
+    <input id="Volume_Risk_Score" placeholder="e.g. 60">
+
+    <label>Transaction Pattern Risk (0–100)</label>
+    <input id="Pattern_Risk_Score" placeholder="e.g. 50">
+
+    <button onclick="predict()">Check Risk</button>
+
+    <div class="result" id="result"></div>
+</div>
+
+<script>
+function predict() {
+    const payload = {
+        Customer_Type: Customer_Type.value,
+        Is_PEP: Is_PEP.value,
+        On_Sanctions_List: On_Sanctions_List.value,
+        Relationship_Risk_Score: Relationship_Risk_Score.value,
+        Volume_Risk_Score: Volume_Risk_Score.value,
+        Pattern_Risk_Score: Pattern_Risk_Score.value
+    };
+
+    fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.error) {
+            alert(res.error);
+            return;
+        }
+
+        const box = document.getElementById("result");
+        box.style.display = "block";
+
+        let cls = "low";
+        if (res.risk_band === "Medium Risk") cls = "medium";
+        if (res.risk_band === "High Risk") cls = "high";
+
+        box.innerHTML = `
+            <div class="badge ${cls}">${res.risk_band}</div>
+            <div><strong>Risk Score:</strong> ${res.risk_score} / 100</div>
+            <div><strong>Recommended Action:</strong> ${res.analyst_action}</div>
+            <div class="explain">
+                This result is based on similarity with past customers,
+                focusing on profile type, political exposure, sanctions,
+                and behavioural risk patterns.
+            </div>
+        `;
+    });
+}
+</script>
+
+</body>
+</html>
